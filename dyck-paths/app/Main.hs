@@ -11,9 +11,8 @@ import qualified Miso.Html.Element as H
 import qualified Miso.Html.Event as E
 import qualified Miso.Html.Property as P
 import Miso.Lens
-import qualified Miso.Mathml.Element as MM
 import Miso.Random (replicateRM)
-import qualified Miso.Mathml.Property as MP
+import Tex
 
 data Stat = Peaks | Valleys | Height | Returns | Area deriving (Show, Eq)
 
@@ -160,7 +159,10 @@ num :: Int -> V c p
 num = text . ms
 
 big :: Integer -> V c p
-big = text . ms . show
+big = text . digits
+
+digits :: Integer -> MisoString
+digits = ms . show
 
 -- | "1 peak", "2 peaks"
 plural :: Int -> MisoString -> MisoString
@@ -266,13 +268,13 @@ anatomy s practising p = section "Measure it"
 
 gallery :: Int -> Stat -> Path -> V c p
 gallery n s mine = section "Count them all"
-  [ para [ "How many Dyck paths have ", MM.math_ [] [ mi "n" ], " pairs of steps? These are the "
+  [ para [ "How many Dyck paths have ", tex "n", " pairs of steps? These are the "
          , H.b_ [] [ "Catalan numbers" ], ", which grow by a factor that approaches 4." ]
   , para [ "Sort the paths by one of their measurements and the total splits into a pattern. Press any path to make it yours." ]
   ]
   [ H.div_ [ P.class_ "catalans" ]
       [ H.div_ [ P.classList_ [("on", k == n)] ]
-          [ H.span_ [] [ "n = ", num k ]
+          [ H.span_ [] [ tex ("n = " <> ms k) ]
           , if k >= 1 && k <= 5 then choice (k == n) (SetSize k) [ big (catalan k) ] else H.span_ [ P.class_ "plain" ] [ big (catalan k) ] ]
       | k <- [0 .. 8] ]
   , H.div_ [ P.class_ "chooser" ]
@@ -284,7 +286,7 @@ gallery n s mine = section "Count them all"
               [ button True (SetPath p) [ P.classList_ [("thumb-button", True), ("on", p == mine)], P.aria_ "label" (ms (toWord p)) ]
                   [ thumb p ] | p <- ps ] ]
       | k <- [minimum values .. maximum values], let ps = [ p | (v, p) <- zip values ps0, v == k ], not (null ps) ]
-  , H.p_ [ P.class_ "caption" ] [ text (remark s) ]
+  , H.p_ [ P.class_ "caption" ] (remark s)
   ]
   where
     ps0 = dyckPaths n
@@ -305,14 +307,14 @@ gallery n s mine = section "Count them all"
                    | rest `mod` 10 == 0 = "." <> ms (rest `div` 10)
                    | rest < 10 = ".0" <> ms rest
                    | otherwise = "." <> ms rest
-          equals = if hundredths * count == 100 * total then " = " else " ≈ "
-      in ms total <> " / " <> ms count <> equals <> ms whole <> decimals
+          equals = if hundredths * count == 100 * total then " = " else " \\approx "
+      in tex (ms total <> " / " <> ms count <> equals <> ms whole <> decimals)
     remark = \case
-      Peaks -> "Counts by peaks are the Narayana numbers. They read the same from both ends: as many paths have k peaks as have n + 1 − k."
-      Height -> "Only one path has height 1, the zigzag, and only one has height n, the single mountain."
-      Returns -> "Most paths come back to the ground only a few times. As n grows, the average approaches 3. For n = " <> ms n <> " the average is " <> average <> "."
-      Area -> "Area runs from 0 for the zigzag to n(n − 1)/2 for the single mountain. Each row is one valley lift above the previous one."
-      Valleys -> ""
+      Peaks -> [ "Counts by peaks are the Narayana numbers. They read the same from both ends: as many paths have ", tex "k", " peaks as have ", tex "n + 1 - k", "." ]
+      Height -> [ "Only one path has height ", tex "1", ", the zigzag, and only one has height ", tex "n", ", the single mountain." ]
+      Returns -> [ "Most paths come back to the ground only a few times. As ", tex "n", " grows, the average approaches ", tex "3", ". For ", tex ("n = " <> ms n), " the average is ", average, "." ]
+      Area -> [ "Area runs from ", tex "0", " for the zigzag to ", tex "n(n - 1)/2", " for the single mountain. Each row is one valley lift above the previous one." ]
+      Valleys -> []
 
 -- 4 --------------------------------------------------------------------------
 
@@ -337,14 +339,10 @@ recursion p = section "Take it apart"
       ([ H.div_ [ P.classList_ [("split", True), ("on", i == k)] ]
           [ H.span_ [ P.class_ "split-sizes" ] [ "A ", num i, ", B ", num (n - 1 - i) ]
           , H.span_ [ P.class_ "bar" ] [ H.span_ [ CSS.style_ [ "width" =: (ms (show (ways i * 100 `div` most)) <> "%") ] ] [] ]
-          , H.span_ [ P.class_ "split-count" ] [ big (catalan i), " × ", big (catalan (n - 1 - i)), " = ", H.b_ [] [ big (ways i) ] ] ]
+          , H.span_ [ P.class_ "split-count" ] [ tex (digits (catalan i) <> " \\times " <> digits (catalan (n - 1 - i)) <> " = \\mathbf{" <> digits (ways i) <> "}") ] ]
        | i <- [0 .. n - 1] ]
-      ++ [ H.div_ [ P.class_ "split total" ] [ H.span_ [] [ "All ", text (plural n "pair") ], H.span_ [] [], H.b_ [ P.class_ "split-count" ] [ big (catalan n) ] ] ])
-  , H.div_ [ P.class_ "formula" ]
-      [ MM.math_ [ MP.display_ "block" ]
-          [ sub "C" [ mi "n" ], mo "="
-          , MM.munderover_ [] [ mo "∑", MM.mrow_ [] [ mi "k", mo "=", mn "0" ], MM.mrow_ [] [ mi "n", mo "−", mn "1" ] ]
-          , sub "C" [ mi "k" ], sub "C" [ mi "n", mo "−", mn "1", mo "−", mi "k" ] ] ]
+      ++ [ H.div_ [ P.class_ "split total" ] [ H.span_ [] [ "All ", text (plural n "pair") ], H.span_ [] [], H.span_ [ P.class_ "split-count" ] [ tex ("\\mathbf{" <> digits (catalan n) <> "}") ] ] ])
+  , H.div_ [ P.class_ "formula" ] [ texBlock "C_n = \\sum_{k=0}^{n-1} C_k \\, C_{n-1-k}" ]
   ]
   where
     n = semilength p
@@ -361,11 +359,11 @@ recursion p = section "Take it apart"
 
 reflection :: Int -> Bool -> V c p
 reflection i mir = section "Get the formula with a mirror"
-  [ para [ "Drop the rule about the ground. Any order of ", MM.math_ [] [ mi "n" ], " ups and ", MM.math_ [] [ mi "n" ]
-         , " downs is allowed, which gives ", MM.math_ [] [ binom [ mn "2", mi "n" ] [ mi "n" ] ], " walks. Now subtract the bad ones." ]
-  , para [ "A bad walk must touch level −1. From its first touch onwards, reflect it in that level. It used to end at 0, so now it ends at −2." ]
-  , para [ "This can be undone, because every walk that ends at −2 has to cross −1. So there are exactly as many bad walks as there are walks to −2, which have "
-         , MM.math_ [] [ mi "n", mo "+", mn "1" ], " downs." ]
+  [ para [ "Drop the rule about the ground. Any order of ", tex "n", " ups and ", tex "n"
+         , " downs is allowed, which gives ", tex "\\binom{2n}{n}", " walks. Now subtract the bad ones." ]
+  , para [ "A bad walk must touch level ", tex "-1", ". From its first touch onwards, reflect it in that level. It used to end at ", tex "0", ", so now it ends at ", tex "-2", "." ]
+  , para [ "This can be undone, because every walk that ends at ", tex "-2", " has to cross ", tex "-1"
+         , ". So there are exactly as many bad walks as there are walks to ", tex "-2", ", which have ", tex "n + 1", " downs." ]
   ]
   [ H.div_ [ P.class_ "mirror-layout" ]
       [ walkView mir (badWalks !! i)
@@ -375,16 +373,13 @@ reflection i mir = section "Get the formula with a mirror"
               , button True (NextWalk (-1)) [ P.aria_ "label" "Previous bad walk" ] [ "←" ]
               , button True (NextWalk 1) [ P.aria_ "label" "Next bad walk" ] [ "→" ] ]
           , H.p_ [ P.class_ "caption" ]
-              [ "Bad walk ", num (i + 1), " of ", num (length badWalks), " for n = 4. It ends at "
-              , H.b_ [] [ if mir then "−2" else "0" ], "." ]
+              [ "Bad walk ", num (i + 1), " of ", num (length badWalks), " for ", tex "n = 4", ". It ends at "
+              , tex (if mir then "\\mathbf{-2}" else "\\mathbf{0}"), "." ]
           , oddsView i
-          , H.p_ [ P.class_ "caption" ] [ "70 walks − 56 bad = 14 Dyck paths. In general, exactly one balanced walk in n + 1 is a Dyck path." ]
+          , H.p_ [ P.class_ "caption" ] [ tex "70 - 56 = 14", ": all walks, less the bad ones, leaves the Dyck paths. In general, exactly one balanced walk in ", tex "n + 1", " is a Dyck path." ]
           ]
       ]
-  , H.div_ [ P.class_ "formula" ]
-      [ MM.math_ [ MP.display_ "block" ]
-          [ sub "C" [ mi "n" ], mo "=", binom [ mn "2", mi "n" ] [ mi "n" ], mo "−", binom [ mn "2", mi "n" ] [ mi "n", mo "+", mn "1" ]
-          , mo "=", MM.mfrac_ [] [ mn "1", MM.mrow_ [] [ mi "n", mo "+", mn "1" ] ], binom [ mn "2", mi "n" ] [ mi "n" ] ] ]
+  , H.div_ [ P.class_ "formula" ] [ texBlock "C_n = \\binom{2n}{n} - \\binom{2n}{n+1} = \\frac{1}{n+1} \\binom{2n}{n}" ]
   ]
 
 -- 6 --------------------------------------------------------------------------
@@ -410,18 +405,3 @@ disguises sel p = section "Five faces of one object"
   ]
   where
     card t v s = H.figure_ [] [ H.h3_ [] [ t ], v, H.figcaption_ [] [ text s ] ]
-
--- MathML -----------------------------------------------------------------------
-
-mi, mo, mn :: MisoString -> V c p
-mi s = MM.mi_ [] [ text s ]
-mo s = MM.mo_ [] [ text s ]
-mn s = MM.mn_ [] [ text s ]
-
-sub :: MisoString -> [V c p] -> V c p
-sub s i = MM.msub_ [] [ mi s, MM.mrow_ [] i ]
-
-binom :: [V c p] -> [V c p] -> V c p
-binom a b = MM.mrow_ [] [ bracket "(", MM.mfrac_ [ MP.linethickness_ "0" ] [ MM.mrow_ [] a, MM.mrow_ [] b ], bracket ")" ]
-  -- drawn large, since brackets only stretch when a maths font is installed
-  where bracket c = MM.mo_ [ P.class_ "bracket", MP.stretchy_ False ] [ text c ]
