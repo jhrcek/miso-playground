@@ -1,6 +1,0 @@
-{
-  // haskell.haskell (HLS) needs GHC, and reports false errors here. This file can only
-  // stop VS Code recommending it: to turn it off, choose "Disable (Workspace)" on it.
-  "recommendations": ["microhs.mhs-lsp"],
-  "unwantedRecommendations": ["haskell.haskell"]
-}
