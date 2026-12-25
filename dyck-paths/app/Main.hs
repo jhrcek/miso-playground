@@ -195,7 +195,7 @@ reshape p = section "Reshape one yourself"
       (frame bigW bigH "big" ("Dyck path " <> ms (toWord p))
         [ lattice g n, ground g n, trail g (0, 0) p, dots g "start" 7 [(0, 0), (2 * n, 0)] ]
       : [ button True (SetPath (flipAt i p))
-            [ P.class_ "handle", key_ i
+            [ P.class_ "handle"
             , P.aria_ "label" ((if t == Peak then "Push down the peak at step " else "Lift the valley at step ") <> ms i)
             , CSS.style_ [ "left" =: percent (ox g + unit g * i) bigW, "top" =: percent (oy g - unit g * h) bigH ] ]
             [ if t == Peak then "▼" else "▲" ]
@@ -278,10 +278,10 @@ gallery n s mine = section "Count them all"
   , H.div_ [ P.class_ "chooser" ]
       (H.span_ [] [ "Sort by" ] : [ choice (s == t) (GroupBy t) [ text (statName t) ] | t <- [Peaks, Height, Returns, Area] ])
   , H.div_ [ P.class_ "rows" ]
-      [ H.div_ [ P.class_ "row", key_ k ]
+      [ H.div_ [ P.class_ "row" ]
           [ H.div_ [ P.class_ "row-head" ] [ H.span_ [] [ text (rowName k) ], H.strong_ [] [ num (length ps) ] ]
           , H.div_ [ P.class_ "thumbs" ]
-              [ button True (SetPath p) [ P.classList_ [("thumb-button", True), ("on", p == mine)], P.aria_ "label" (ms (toWord p)), key_ (toWord p) ]
+              [ button True (SetPath p) [ P.classList_ [("thumb-button", True), ("on", p == mine)], P.aria_ "label" (ms (toWord p)) ]
                   [ thumb p ] | p <- ps ] ]
       | k <- [minimum values .. maximum values], let ps = [ p | (v, p) <- zip values ps0, v == k ], not (null ps) ]
   , H.p_ [ P.class_ "caption" ] [ text (remark s) ]
@@ -295,10 +295,22 @@ gallery n s mine = section "Count them all"
       Returns -> plural k "return"
       Valleys -> plural k "valley"
       Peaks -> plural k "peak"
+    -- of the values shown, to two decimals, as in "28 / 14 = 2"
+    average =
+      let total = sum values
+          count = length values
+          hundredths = (200 * total + count) `div` (2 * count)
+          (whole, rest) = hundredths `divMod` 100
+          decimals | rest == 0 = ""
+                   | rest `mod` 10 == 0 = "." <> ms (rest `div` 10)
+                   | rest < 10 = ".0" <> ms rest
+                   | otherwise = "." <> ms rest
+          equals = if hundredths * count == 100 * total then " = " else " ≈ "
+      in ms total <> " / " <> ms count <> equals <> ms whole <> decimals
     remark = \case
       Peaks -> "Counts by peaks are the Narayana numbers. They read the same from both ends: as many paths have k peaks as have n + 1 − k."
       Height -> "Only one path has height 1, the zigzag, and only one has height n, the single mountain."
-      Returns -> "Most paths come back to the ground only a few times. As n grows, the average approaches 3."
+      Returns -> "Most paths come back to the ground only a few times. As n grows, the average approaches 3. For n = " <> ms n <> " the average is " <> average <> "."
       Area -> "Area runs from 0 for the zigzag to n(n − 1)/2 for the single mountain. Each row is one valley lift above the previous one."
       Valleys -> ""
 

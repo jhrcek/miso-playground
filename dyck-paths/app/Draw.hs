@@ -114,18 +114,20 @@ small p = Geo u (180 - u * n) 190
 -- | The path, with a horizontal line from each up step to its partner.
 levelLinks :: (Int -> a) -> Int -> Path -> View c p m a
 levelLinks act sel p = frame 360 210 "obj" "The path with each up step joined to its matching down step"
-  (ground g (semilength p) : [ pick act sel k "" (pair k i j) | (k, (i, j)) <- order ])
+  (ground g (semilength p) : layer band ++ layer steps)
   where
     g = small p
     hs = heights p
-    ks = zip [0 ..] (matching p)
-    order = filter ((/= sel) . fst) ks ++ filter ((== sel) . fst) ks -- selected on top
-    pair k i j =
+    half = unit g `div` 2
+    -- The bands lie below all steps.  The order must not depend on the selection:
+    -- miso would move the steps from pair to pair, and the style sheet animates that.
+    layer draw = [ pick act sel k "" (draw k i j) | (k, (i, j)) <- zip [0 ..] (matching p) ]
+    band _ i j =
+      [ S.rect_ [ P.class_ "hit", SP.x_ (n_ (px g i)), SP.y_ (n_ (py g (hs !! i + 1))), P.width_ (n_ (px g (j + 1) - px g i)), P.height_ (n_ (unit g)) ] ]
+    steps k i j =
       let h = hs !! i
-          half = unit g `div` 2
           y = py g h - half
-      in [ S.rect_ [ P.class_ "hit", SP.x_ (n_ (px g i)), SP.y_ (n_ (py g (h + 1))), P.width_ (n_ (px g (j + 1) - px g i)), P.height_ (n_ (unit g)) ]
-         , seg "link" (px g i + half, y) (px g j + half, y)
+      in [ seg "link" (px g i + half, y) (px g j + half, y)
          , seg "step up" (px g i, py g h) (px g (i + 1), py g (h + 1))
          , seg "step down" (px g j, py g (h + 1)) (px g (j + 1), py g h)
          , label "num" (px g i + half - 9, y - 8) (n_ (k + 1)) ]
