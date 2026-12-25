@@ -193,7 +193,7 @@ of the CLI's version (tag `v0.18.3.0`), run `npm ci && npx vsce package --skip-l
 
 Once per app:
 
-1. Copy `my-counter/.vscode/` to the app, and run `miso install` there (`miso lsp` installs nothing).
+1. Copy `dyck-paths/.vscode/` to the app, and run `miso install` there (`miso lsp` installs nothing).
 2. Open the app's directory in VS Code (not this one, or imports of miso are `Module not found`) and trust it.
 3. Choose "Disable (Workspace)" on the "Haskell" extension, or HLS reports errors as well. No settings file can do this.
 

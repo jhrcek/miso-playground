@@ -1,9 +1,0 @@
-name: my-counter
-version: 0.1.0
-main: Main
-source-dirs: [app]
-# browser: WebAssembly (needs emcc), browser_js: JavaScript, native: an executable
-target: browser
-# miso: the miso of this release of the tool, locked in miso.lock; containers,
-# mtl, ... come with the tool; add other packages here
-dependencies: [miso]
