@@ -4,9 +4,6 @@ Standalone [miso](https://github.com/dmjio/miso) (Haskell frontend) apps, one pe
 `miso` CLI, which compiles with **MicroHs, not GHC**. Notes verified with miso CLI 0.5.0 / MicroHs 0.18.3.0 /
 miso 1.15 (December 2026); if `miso version` differs, trust `miso help`.
 
-`tabsplit/` is the reference app (library + web + native tests, forms, localStorage, JSON). Copy its patterns
-before researching the API.
-
 ## Workflow
 
 Commands read `miso.yml` in the current directory only, so `cd` into the app first. Set `NO_COLOR=1`.
@@ -56,32 +53,123 @@ tests:
 
 - **Keep `MisoString` (and `Miso.JSON`) out of `src/` and `test/`.** It is a JavaScript string: native programs
   using it compile, then die with `ERR: FFI unknown ..._JSString`. Use `String` in the library, convert with
-  `ms` / `fromMisoString` in the app, and put JSON instances in the app (newtype wrapper: `tabsplit/app/Store.hs`).
+  `ms` / `fromMisoString` in the app, and put JSON instances in the app, on a newtype wrapper (`Store` below).
 - The test module is named after its file (`module Spec`), not `Main`. A test fails by exiting non-zero.
 - `Int` is presumably 32-bit in WebAssembly: use `Integer` for money and the like.
 - `strip`, `intercalate`, `fromMisoStringEither` need an import from `Miso.String`; `Miso` does not export them.
 
-## miso API in brief
+## Example
+
+A complete app for the `miso.yml` above: a list kept in local storage.
 
 ```haskell
-import Miso
-import qualified Miso.Html.Element as H    -- H.div_ [attrs] [children]
-import qualified Miso.Html.Event as E      -- onClick, onInput, onChange, onChecked, onSubmit (prevents default)
-import qualified Miso.Html.Property as P   -- class_, value_, checked_, aria_ "label" "..."
-import Miso.Lens                           -- lens, use, .=, %=, +=, this
+-- src/Todo.hs
+module Todo (Item (..), add) where
 
-main = startApp defaultEvents app
+data Item = Item { itemId :: Int, title :: String } deriving (Show, Eq)
 
-app :: App Model Action                    -- Model needs Eq
-app = (component initialModel update_ view_) { mount = Just Load }
-
-update_ :: Action -> Effect context props Model Action   -- a state monad over Model
--- io act: run IO, dispatch the Action it returns;  io_ act: run IO, ignore the result
-
-view_ :: Model -> View context props Model Action        -- text (ms x); key_ on list items
+add :: String -> [Item] -> [Item]
+add t is = is ++ [Item (1 + maximum (0 : map itemId is)) t]
 ```
 
-No Template Haskell lenses: write `field = lens _field (\m x -> m { _field = x })`.
+```haskell
+-- test/Spec.hs
+module Spec (main) where
+
+import Control.Monad (unless)
+import System.Exit (exitFailure)
+import Todo
+
+main :: IO ()
+main = do
+  let ok = map itemId (add "b" (add "a" [])) == [1, 2]
+  putStrLn (if ok then "ok    ids" else "FAIL  ids")
+  unless ok exitFailure
+```
+
+```haskell
+-- app/Store.hs
+{-# LANGUAGE OverloadedStrings #-}
+module Store (load, save) where
+
+import Miso.JSON
+import Miso.Storage (getLocalStorage, setLocalStorage)
+import Miso.String (MisoString, fromMisoString, ms)
+import Todo
+
+newtype Saved = Saved { unSaved :: [Item] }
+
+instance ToJSON Saved where
+  toJSON (Saved is) = object [ "items" .= [ object [ "id" .= itemId i, "title" .= ms (title i) ] | i <- is ] ]
+
+instance FromJSON Saved where
+  parseJSON = withObject "Saved" $ \o -> Saved <$> (mapM item =<< o .: "items")
+    where item = withObject "Item" $ \o -> Item <$> o .: "id" <*> (fromMisoString <$> (o .: "title"))
+
+save :: [Item] -> IO ()
+save = setLocalStorage "todo" . encode . Saved
+
+load :: IO (Maybe (Either MisoString [Item])) -- Nothing: not saved yet
+load = fmap (fmap unSaved . eitherDecode) <$> getLocalStorage "todo"
+```
+
+```haskell
+-- app/Main.hs
+{-# LANGUAGE LambdaCase        #-}
+{-# LANGUAGE OverloadedStrings #-}
+module Main where
+
+import Miso
+import qualified Miso.Html.Element as H
+import qualified Miso.Html.Event as E      -- also onClick, onChange, onChecked, ...
+import qualified Miso.Html.Property as P   -- also class_, checked_, selected_, ...
+import Miso.Lens                           -- also %=, +=, this
+import Miso.String (strip)
+import qualified Store
+import Todo
+
+data Model = Model { _items :: [Item], _draft :: MisoString } deriving (Show, Eq) -- Eq is needed
+
+items :: Lens Model [Item]
+items = lens _items (\m x -> m { _items = x })
+
+draft :: Lens Model MisoString
+draft = lens _draft (\m x -> m { _draft = x })
+
+data Action = Load | Loaded (Maybe (Either MisoString [Item])) | Type MisoString | Add
+
+main :: IO ()
+main = startApp defaultEvents app
+
+app :: App Model Action
+app = (component (Model [] "") update_ view_) { mount = Just Load }
+
+-- Effect is a state monad over the model.  io runs IO and dispatches the
+-- action it returns; io_ ignores the result.
+update_ :: Action -> Effect context props Model Action
+update_ = \case
+  Load -> io (Loaded <$> Store.load)
+  Loaded (Just (Right is)) -> items .= is
+  Loaded (Just (Left e)) -> io_ (consoleError e)
+  Loaded Nothing -> pure ()
+  Type s -> draft .= s
+  Add -> do
+    new <- add . fromMisoString . strip <$> use draft <*> use items
+    items .= new
+    draft .= ""
+    io_ (Store.save new)
+
+view_ :: Model -> View context props Model Action
+view_ m = H.main_ []
+  [ H.form_ [ E.onSubmit Add ]             -- prevents the default itself
+      [ H.input_ [ P.id_ "title", P.aria_ "label" "Title", P.value_ (_draft m), E.onInput Type ]
+      , H.button_ [ P.type_ "submit" ] [ "Add" ]
+      ]
+  , H.ul_ [] [ H.li_ [ key_ (itemId i) ] [ text (ms (title i)) ] | i <- _items m ]
+  ]
+```
+
+There are no Template Haskell lenses.
 Routing: see `miso new x --template router`. Storage: `Miso.Storage`.
 
 Look up anything else in the source of the exact miso version, not the web:
@@ -94,9 +182,33 @@ Type checks and native tests do not cover the UI. Serve it (`miso dev`, or `miso
 `miso serve --port N`) and drive it with `google-chrome --headless=new` over the DevTools protocol; Node has
 `WebSocket` built in, so no packages are needed. Type with `Input.insertText` so that miso sees the events.
 
-## haskell-language-server
+## Editor: the MicroHs language server
 
-HLS works by compiling the app with GHC (9.12.4 tested) next to the miso CLI, which ignores these files:
+`miso lsp` (miso CLI 0.5.1 or later, experimental) runs MicroHs's `mhs-lsp` with the source dirs and packages of the
+nearest `miso.yml`. It checks with the same compiler as `miso`, so prefer it to HLS.
+
+Once per machine, install the VS Code extension `microhs.mhs-lsp`. It is not on the marketplace: in a MicroHs checkout
+of the CLI's version (tag `v0.18.3.0`), run `npm ci && npx vsce package --skip-license` in `src/LSP/vscode/`, then
+`code --install-extension mhs-lsp-*.vsix`.
+
+Once per app:
+
+1. Copy `my-counter/.vscode/` to the app, and run `miso install` there (`miso lsp` installs nothing).
+2. Open the app's directory in VS Code (not this one, or imports of miso are `Module not found`) and trust it.
+3. Choose "Disable (Workspace)" on the "Haskell" extension, or HLS reports errors as well. No settings file can do this.
+
+After `miso upgrade`, update the miso path in `mhs-lsp.librarySources`: go to definition into miso needs the package's
+root (`~/.miso/src/bundled/mhs-*/miso-*`), not its `src/`. After a change to `miso.yml`, run "MicroHs: Restart Language
+Server".
+
+It checks on open and save (`"mhs-lsp.checkOnChange": true`: on every edit), and shows one error per file and no
+warnings. Hover, completion and go to definition work for top-level names only. Open files with CPP, like `Miso.hs`,
+show a false syntax error. The extension's "Run" link does not work for browser programs: use `miso dev`.
+
+## Alternative: haskell-language-server
+
+HLS gives warnings, local types and several errors at once, but from GHC. It works by compiling the app with GHC
+(9.12.4 tested) next to the miso CLI, which ignores these files:
 
 - `NAME.cabal`: mirrors `miso.yml` (library, executable, test-suite). List all modules, `containers` etc.
   explicitly; the test needs `ghc-options: -main-is Spec`.
