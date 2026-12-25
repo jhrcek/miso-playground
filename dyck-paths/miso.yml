@@ -1,0 +1,14 @@
+name: dyck-paths
+version: 0.1.0
+library:                 # pure combinatorics, no miso
+  source-dirs: [src]
+executables:
+  web:
+    main: Main
+    source-dirs: [app]
+    target: browser
+    dependencies: [miso]
+tests:
+  spec:
+    main: Spec
+    source-dirs: [test]

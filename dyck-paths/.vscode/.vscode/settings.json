@@ -1,0 +1,10 @@
+{
+  // MicroHs's language server, as the miso CLI (0.5.1 or later) runs it.
+  "mhs-lsp.path": "~/.miso/bin/miso",
+  "mhs-lsp.arguments": ["lsp"],
+  // For go to definition into miso. The path changes with the miso version:
+  // see `ls -d ~/.miso/src/bundled/*/miso-*`.
+  "mhs-lsp.librarySources": [
+    "~/.miso/src/bundled/mhs-0.18.3.0/miso-1.15.0.0-356316143c314ab0"
+  ]
+}
