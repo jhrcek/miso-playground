@@ -1,12 +1,12 @@
 # miso playground
 
 Standalone [miso](https://github.com/dmjio/miso) (Haskell frontend) apps, one per subdirectory, built with the
-`miso` CLI, which compiles with **MicroHs, not GHC**. Notes verified with miso CLI 0.5.0 / MicroHs 0.18.3.0 /
+`miso` CLI, which compiles with **MicroHs, not GHC**. Notes verified with miso CLI 0.5.1 / MicroHs 0.18.3.0 /
 miso 1.15 (December 2026); if `miso version` differs, trust `miso help`.
 
 ## Workflow
 
-Commands read `miso.yml` in the current directory only, so `cd` into the app first. Set `NO_COLOR=1`.
+Commands (except `miso lsp`) read `miso.yml` in the current directory only, so `cd` into the app first. Set `NO_COLOR=1`.
 
 ```sh
 miso new NAME            # counter template; --template router|canvas|lynx|supabase
@@ -23,6 +23,7 @@ miso doctor              # when the toolchain misbehaves
 - Only the first type error is reported: fix, rerun, repeat.
 - `dev` and `build` both write `public/`: run `build` last. A failed `dev` build keeps the last good page.
 - The `emcc: unexpected binaryen version` warning is harmless here.
+- After `miso upgrade`, set the same version in `.github/workflows/deploy.yml`.
 
 ## Project layout
 
@@ -184,7 +185,7 @@ Type checks and native tests do not cover the UI. Serve it (`miso dev`, or `miso
 
 ## Editor: the MicroHs language server
 
-`miso lsp` (miso CLI 0.5.1 or later, experimental) runs MicroHs's `mhs-lsp` with the source dirs and packages of the
+`miso lsp` (experimental) runs MicroHs's `mhs-lsp` with the source dirs and packages of the
 nearest `miso.yml`. It checks with the same compiler as `miso`, so prefer it to HLS.
 
 Once per machine, install the VS Code extension `microhs.mhs-lsp`. It is not on the marketplace: in a MicroHs checkout
