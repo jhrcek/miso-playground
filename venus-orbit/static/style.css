@@ -1,0 +1,123 @@
+:root {
+  --bg: #f3f1f7; --panel: #fff; --ink: #1f1b33; --soft: #5f5a75; --line: #d3cfdf;
+  --accent: #b4371b; --band: #ffc93c; --dot: #a59fba; --dot-on: #4a4175;
+  --sky: #1b1a2e; --sun: #ffc93c; --venus: #ffe3c2; --earth: #7cb8ff; --hit: #ff8a66; --faint: #8c88ad;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131221; --panel: #211f35; --ink: #eceaf5; --soft: #aaa5c2; --line: #3b3856;
+    --accent: #ff8a66; --band: #d9a520; --dot: #67628a; --dot-on: #cfc8f5; --sky: #1b1a2e;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.6 system-ui, sans-serif; }
+.intro, main { width: min(100% - 2rem, 70rem); margin-inline: auto; }
+.intro { padding: 2.25rem 0 1.5rem; }
+h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; letter-spacing: -.03em; font-weight: 800; text-wrap: balance; }
+h2 { margin: 0 0 .75rem; font-size: 1.75rem; line-height: 1.2; letter-spacing: -.02em; }
+h3 { margin: 0 0 .35rem; font-size: 1.15rem; line-height: 1.3; }
+p { margin: 0 0 .75rem; text-wrap: pretty; }
+a { color: inherit; }
+.lede { max-width: 42em; margin: .75rem 0 0; font-size: 1.2rem; line-height: 1.5; }
+.prose { max-width: 42em; }
+.caption, figcaption { color: var(--soft); font-size: .95rem; line-height: 1.5; }
+figcaption { min-height: 4.5em; padding-top: .5rem; }
+section { padding: 3rem 0; border-top: 1px solid var(--line); }
+
+button {
+  min-height: 2.5rem; padding: .3rem .8rem; font: inherit; font-size: .95rem; font-weight: 600;
+  color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: .5rem; cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--ink); }
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 3px solid var(--earth); outline-offset: 2px; }
+button.on, .primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.views { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+figure { margin: 0; min-width: 0; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .5rem; min-height: 2.5rem; margin-bottom: .5rem; }
+.bar h2 { margin: 0; font-size: 1.15rem; letter-spacing: 0; }
+.zooms { display: flex; flex-wrap: wrap; gap: .25rem; }
+.zooms button { min-height: 2rem; padding: .1rem .6rem; font-size: .875rem; }
+
+.sky { display: block; width: 100%; height: auto; background: var(--sky); border-radius: .75rem; }
+.sky text { fill: var(--venus); font-size: 27px; text-anchor: middle; }
+.sky .note { fill: #b3aed0; font-size: 25px; }
+.sky path { fill: none; stroke-width: 2.5; }
+.sky .name { font-weight: 600; paint-order: stroke; stroke: var(--sky); stroke-width: 6px; stroke-linejoin: round; }
+.sun { fill: var(--sun); }
+.venus { fill: var(--venus); }
+.venus.dark { fill: #1b1a2e; }
+.earth { fill: var(--earth); }
+.earth-orbit { stroke: var(--earth); opacity: .7; }
+.venus-orbit { stroke: var(--venus); opacity: .8; }
+.venus-orbit.below { stroke-dasharray: 9 9; }
+.crossing { stroke: var(--faint); stroke-dasharray: 3 8; }
+.sightline { stroke: #fff; opacity: .6; }
+.spoke, .track { stroke: var(--faint); }
+.spoke-dot { fill: var(--faint); }
+.spoke.hit, .track.hit { stroke: var(--hit); }
+.hit-dot { fill: var(--hit); }
+.age0 { opacity: 1; } .age1 { opacity: .75; } .age2 { opacity: .6; } .age3 { opacity: .5; } .age4 { opacity: .4; }
+.plane { stroke: var(--faint); stroke-dasharray: 3 8; opacity: .7; }
+.ruler { stroke: #b3aed0; }
+.sky .ruler-note { text-anchor: start; }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .75rem 0 1rem; }
+.play { min-width: 5.2rem; }
+.date { display: grid; min-width: 12.5rem; padding-left: .4rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.date strong { font-size: 1.25rem; }
+.date span { min-height: 1.25em; color: var(--soft); font-size: .875rem; }
+.speed { display: grid; flex: 1 1 14rem; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.speed input { width: 100%; margin: .25rem 0; accent-color: var(--dot-on); }
+.check { display: flex; align-items: center; gap: .4rem; min-height: 2.5rem; font-size: .95rem; }
+.check input { width: 1.1rem; height: 1.1rem; accent-color: var(--dot-on); }
+.slowing { color: var(--accent); }
+
+/* The slider covers the chart.  Its thumb is a needle, and the inset is half
+   the thumb's width, so that the needle and the chart agree. */
+.timeline { padding-bottom: 2.5rem; }
+.centuries, .marks, .slider { position: relative; margin-inline: 9px; }
+.centuries { height: 1.5rem; color: var(--soft); font-size: .85rem; }
+.centuries span { position: absolute; translate: -50%; }
+.centuries span:first-child { translate: -9px; }
+.centuries span:last-child { translate: calc(-100% + 9px); }
+.slider { height: 184px; }
+.strands { display: block; width: 100%; height: 160px; overflow: visible; }
+.strands path { fill: none; vector-effect: non-scaling-stroke; }
+.century { stroke: var(--line); }
+.sun-band { fill: var(--band); }
+.strand { stroke: var(--dot); stroke-width: 3; stroke-linecap: round; }
+.strand.on { stroke: var(--dot-on); stroke-width: 4; }
+.transit-dots { stroke: var(--accent); stroke-width: 9; stroke-linecap: round; }
+.rail { position: absolute; inset: auto -9px 6px; height: 8px; border: solid transparent; border-width: 0 9px; border-radius: 4px; background: var(--line) border-box; }
+.rail i { position: absolute; top: -3px; width: 3px; height: 14px; translate: -50%; background: var(--accent); }
+#year { position: absolute; inset: 0 -9px; width: calc(100% + 18px); height: 100%; margin: 0; appearance: none; background: none; cursor: pointer; border-radius: .5rem; }
+#year::-webkit-slider-runnable-track { height: 184px; }
+#year::-webkit-slider-thumb { appearance: none; width: 18px; height: 184px; cursor: grab; border: 0; border-radius: 0;
+  background: radial-gradient(circle at 50% calc(100% - 10px), var(--ink) 8px, transparent 9px), linear-gradient(90deg, transparent 8px, var(--ink) 8px 10px, transparent 10px); }
+#year::-moz-range-track { height: 184px; background: none; }
+#year::-moz-range-thumb { width: 18px; height: 184px; cursor: grab; border: 0; border-radius: 0;
+  background: radial-gradient(circle at 50% calc(100% - 10px), var(--ink) 8px, transparent 9px), linear-gradient(90deg, transparent 8px, var(--ink) 8px 10px, transparent 10px); }
+.marks { height: 3.6rem; margin-top: .25rem; }
+.marks > div { position: absolute; display: grid; translate: -50%; }
+.marks button { min-height: 1.7rem; padding: 0 .35rem; border-color: transparent; background: none; font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--accent); }
+.marks button.on { background: var(--accent); color: var(--bg); }
+
+ol { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 2.5rem; margin: 1.25rem 0 0; padding-left: 1.4rem; }
+li::marker { font-weight: 700; }
+.chooser { margin: 1.25rem 0 .75rem; }
+.tracks { max-width: 46rem; }
+.path-hit { stroke: var(--hit); }
+.path-miss { stroke: var(--faint); stroke-dasharray: 9 7; }
+.path-hit-dot { fill: #1b1a2e; }
+.path-miss-dot { fill: var(--venus); }
+
+@media (max-width: 46rem) {
+  .views, ol { grid-template-columns: 1fr; }
+  figcaption { min-height: 0; }
+  .sky text { font-size: 36px; }
+  .sky .note { font-size: 34px; }
+  .marks button { padding: 0 .1rem; font-size: .75rem; min-height: 1.8rem; }
+  .marks { height: 3.8rem; }
+}

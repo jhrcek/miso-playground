@@ -1,0 +1,14 @@
+name: venus-orbit
+version: 0.1.0
+library:                 # astronomy and calendar, no miso
+  source-dirs: [src]
+executables:
+  web:
+    main: Main
+    source-dirs: [app]
+    target: browser
+    dependencies: [miso]
+tests:
+  spec:
+    main: Spec
+    source-dirs: [test]
